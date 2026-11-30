@@ -1,25 +1,27 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "FailedEventsToDbFailedEventsStore",
-  "description": "A record in the DynamoDB failed_jobs table, the permanent failure log written only by job-failed, one per failure. It has no TTL. Summary text, invocation payloads and raw error messages are never stored here.",
+  "description": "A record in the DynamoDB failed_events_store table, the permanent failure log written only by process_failed_events, one per failure. It has no TTL. Summary text, invocation payloads and raw error messages are never stored here.",
   "type": "object",
   "properties": {
     "id": {
-      "description": "The table's key: the job ID, or for setup-project, which has no job, the asynchronous invocation's request ID. Rows are created only if the key is new, so each failure is handled once.",
+      "description": "The table's key: the job ID, or for a failure with no job (setup_project), the request ID. Rows are created only if the key is new, so each failure is handled once.",
       "type": "string",
       "pattern": "^\\S+$"
     },
     "sender": {
       "description": "The Lambda that reported the failure or whose invocation failed.",
       "enum": [
-        "process-summary",
-        "process-issues",
-        "setup-project",
-        "check-stale-jobs"
+        "slack_webhook",
+        "ticket_generator_webhook",
+        "process_summary",
+        "process_tickets",
+        "setup_project",
+        "process_stuck_jobs"
       ]
     },
     "reason": {
-      "description": "A short code without whitespace: a worker's error code (e.g. github_forbidden), <condition>:<errorType> for a failed invocation (e.g. RetriesExhausted:GitHubUnavailable), or stale_<status>.",
+      "description": "A short code without whitespace: a worker's error code (e.g. github_forbidden), <condition>:<errorType> for a failed invocation (e.g. RetriesExhausted:GitHubUnavailable), or stuck_<status>.",
       "type": "string",
       "pattern": "^\\S+$"
     },
@@ -37,7 +39,7 @@
       "pattern": "^[0-9]+(\\.[0-9]+)?$"
     },
     "failed_at": {
-      "description": "Unix seconds when job-failed logged the failure.",
+      "description": "Unix seconds when process_failed_events logged the failure.",
       "type": "integer",
       "minimum": 0
     },

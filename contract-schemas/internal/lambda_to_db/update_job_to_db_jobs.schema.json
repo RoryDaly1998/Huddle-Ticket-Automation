@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "UpdateJobToDbJobs",
-  "description": "A conditional UpdateItem of one row of the DynamoDB jobs table: the key (job_id) and the attributes the write changes. A number or string sets the attribute; null removes it (a released lease). The writes made are: generating (status, response_id, project_id and, if known, thread_ts), finishing (status, finishing_started_at), completed (status), failed (status, error; by job-failed only), release of the claim lease (claimed_at: null) and release of the finishing lease (finishing_started_at: null). The conditions on the current status and leases are not part of this payload.",
+  "description": "A conditional UpdateItem of one row of the DynamoDB jobs table: the key (job_id) and the attributes the write changes. A number or string sets the attribute; null removes it (a released lease). The writes made are: generating (status, response_id, project_id and, if known, thread_ts), finishing (status, finishing_started_at), completed (status), failed (status, error; by process_failed_events only), release of the claim lease (claimed_at: null) and release of the finishing lease (finishing_started_at: null). The conditions on the current status and leases are not part of this payload.",
   "type": "object",
   "minProperties": 2,
   "properties": {
@@ -39,7 +39,7 @@
       "pattern": "\\S"
     },
     "finishing_started_at": {
-      "description": "Unix seconds when the process-issues lease started; null releases it.",
+      "description": "Unix seconds when the process_tickets lease started; null releases it.",
       "type": [
         "integer",
         "null"
@@ -47,7 +47,7 @@
       "minimum": 0
     },
     "claimed_at": {
-      "description": "Null releases the process-summary claim lease.",
+      "description": "Null releases the process_summary claim lease.",
       "type": "null"
     }
   },

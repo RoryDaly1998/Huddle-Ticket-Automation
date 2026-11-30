@@ -1,25 +1,27 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "RuntimeErrorToProcessFailedEvents",
-  "description": "Message sent to the failed-events SQS queue, read by job-failed, for a failure one of our Lambdas recognises: a permanent error in process-summary, process-issues or setup-project, or a stale job found by check-stale-jobs. The same queue also carries the Lambda service's on-failure records (service_error_to_process_failed_events). It never holds summary text, invocation payloads or raw error messages.",
+  "description": "Message sent to the SQS queue failed_events_queue, read by process_failed_events, for a failure one of our Lambdas recognises: a permanent error in process_summary, process_tickets or setup_project, or a stuck job found by process_stuck_jobs. The same queue also carries the Lambda service's on-failure records (service_error_to_process_failed_events). It never holds summary text, invocation payloads or raw error messages.",
   "type": "object",
   "properties": {
     "id": {
-      "description": "The job ID; for setup-project, which has no job, the asynchronous invocation's request ID.",
+      "description": "The job ID; for a failure with no job (setup_project), the request ID.",
       "type": "string",
       "pattern": "^\\S+$"
     },
     "sender": {
       "description": "The Lambda reporting the failure.",
       "enum": [
-        "process-summary",
-        "process-issues",
-        "setup-project",
-        "check-stale-jobs"
+        "slack_webhook",
+        "ticket_generator_webhook",
+        "process_summary",
+        "process_tickets",
+        "setup_project",
+        "process_stuck_jobs"
       ]
     },
     "reason": {
-      "description": "A short code without whitespace, e.g. github_forbidden, generation_failed or stale_received.",
+      "description": "A short code without whitespace, e.g. github_forbidden, generation_failed or stuck_received.",
       "type": "string",
       "pattern": "^\\S+$"
     },

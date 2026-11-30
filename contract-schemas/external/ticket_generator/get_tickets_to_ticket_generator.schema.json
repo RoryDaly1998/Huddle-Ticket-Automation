@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "GetTicketsToTicketGenerator",
-  "description": "The path parameter of GET /v1/responses/{response_id}, the request process-issues sends to retrieve a finished background response and its tickets. The request has no body. The response is tickets_to_process_tickets.",
+  "description": "The path parameter of GET /v1/responses/{response_id}, the request process_tickets sends to retrieve a finished background response and its tickets. The request has no body. The response is tickets_to_process_tickets.",
   "type": "object",
   "properties": {
     "response_id": {

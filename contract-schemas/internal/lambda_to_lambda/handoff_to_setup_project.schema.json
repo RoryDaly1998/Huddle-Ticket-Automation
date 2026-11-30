@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "HandoffToSetupProject",
-  "description": "Asynchronous invocation payload sent by project-added to setup-project after the setup modal is submitted. The URLs are passed as entered; setup-project parses and validates them.",
+  "description": "Asynchronous invocation payload sent by slack_webhook to setup_project after the setup modal is submitted. The URLs are passed as entered; setup_project parses and validates them.",
   "type": "object",
   "properties": {
     "channel_id": {

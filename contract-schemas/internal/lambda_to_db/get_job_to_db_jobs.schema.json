@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GetJobToDbJobs",
+  "description": "The key of a consistent GetItem on the DynamoDB jobs table: the job store's read of one job by its ID. No Lambda makes this call today. The response is stored_job_to_lambdas.",
+  "type": "object",
+  "properties": {
+    "job_id": {
+      "description": "The table's key.",
+      "type": "string",
+      "pattern": "^([A-Z][A-Z0-9]+|[0-9a-f]{64})$"
+    }
+  },
+  "required": [
+    "job_id"
+  ],
+  "additionalProperties": false
+}

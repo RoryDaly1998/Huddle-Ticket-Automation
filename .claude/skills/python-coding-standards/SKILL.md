@@ -16,7 +16,7 @@ Python source is written to these standards and reviewed against them. Test code
 
 ## Naming
 
-- **Directories and files are snake_case**: lowercase letters, digits and underscores only, e.g. `src/lambdas/summary_posted/handler.py`, `prompts/ticket_extraction_v1.md`. Put versions and variants in the name with underscores, not extra dots or hyphens. The only exceptions are names fixed by tools or conventions (`pyproject.toml`, `uv.lock`, `conftest.py`, `__init__.py`, `README.md`) and multi-part extensions such as `.schema.json`.
+- **Directories and files are snake_case**: lowercase letters, digits and underscores only, e.g. `src/lambdas/slack_webhook/handler.py`, `prompts/ticket_extraction_v1.md`. Put versions and variants in the name with underscores, not extra dots or hyphens. The only exceptions are names fixed by tools or conventions (`pyproject.toml`, `uv.lock`, `conftest.py`, `__init__.py`, `README.md`) and multi-part extensions such as `.schema.json`.
 - **Variables, functions, methods and modules** are descriptive snake_case. Classes are PascalCase. Constants are UPPER_SNAKE_CASE. No single-letter names except trivial loop indices or comprehension variables.
 
 ## Typing and documentation

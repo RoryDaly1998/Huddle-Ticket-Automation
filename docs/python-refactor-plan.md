@@ -1,6 +1,6 @@
 # Python Refactor Plan
 
-The code under `src/` implements the previous design (v0.5): eight Lambdas, hand-written pydantic models, shared fixtures and test vectors. This plan migrates it to [architecture.md](architecture.md) v0.6. It holds only what the architecture does not:
+This plan migrates the code under `src/` from the previous design (v0.5: eight Lambdas, hand-written pydantic models, shared fixtures and test vectors) to [architecture.md](architecture.md) v0.6. It holds only what the architecture does not:
 
 - the **work list**, in order (section 1),
 - the **open items** (section 2), and
@@ -49,7 +49,7 @@ Every step keeps `uv run ruff check . && uv run ruff format --check . && uv run 
 - **Rename:** `issues_generated` → `ticket_generator_webhook`, `process_issues` → `process_tickets`, `job_failed` → `process_failed_events`, `check_stale_jobs` → `process_stuck_jobs`. Rename the matching env vars (`PROCESS_ISSUES_FN` → `PROCESS_TICKETS_FN`, `FAILED_JOBS_TABLE` → `FAILED_EVENTS_TABLE`), `Config` methods, logger service names, failure `sender` values, the `stale_<status>` reason codes (→ `stuck_<status>`), each Lambda's `pyproject.toml` and `[tool.uv.sources]` entry, `uv.lock`, and `LAMBDA_NAMES` in `scripts/build.py`.
 - **Storage names:** the `failed_jobs` table becomes `failed_events_store` (`FailedJobStore` → `FailedEventStore`), `ticket_embeddings` becomes `embeddings`, and the `failed-events` queue becomes `failed_events_queue`.
 - **Failure rules** (architecture §5.5):
-  - Entry points send a handled error after verification as `runtime_error_to_process_failed_events` and answer 2xx; only unexpected or transient errors (including a rejected invoke or a failed `files.info`) answer 5xx. Both entry points need `FAILURE_QUEUE_URL` and a `FailureQueue`.
+  - Entry points send nothing to the failure queue, so neither needs `FAILURE_QUEUE_URL` or a `FailureQueue`: they have no handled errors, and keep their direct replies (for example the private "run `/setup` again" reply when the setup modal cannot open). Only unexpected or transient errors (including a rejected invoke or a failed `files.info`) answer 5xx.
   - `process_failed_events` drops its `files.info` step (`needs_huddle_check`, `is_confirmed_huddle_summary`).
   - Parse the two message shapes with the generated `RuntimeErrorToProcessFailedEvents` and `ServiceErrorToProcessFailedEvents` models and normalise them into one failure.
 - **`handoff_to_process_tickets`** is one schema for both senders (`ticket_generator_webhook` and `process_stuck_jobs`).
@@ -57,7 +57,6 @@ Every step keeps `uv run ruff check . && uv run ruff format --check . && uv run 
 ### 1.5 Last
 
 - Update `docs/schema_architecture.drawio` if anything above changed a contract.
-- Update the Slack app manifest: interactivity enabled, the four request URLs, no reference to n8n.
 
 ## 2. Open items
 
@@ -79,7 +78,7 @@ Every step keeps `uv run ruff check . && uv run ruff format --check . && uv run 
   - The async payload size limit versus the longest manual summary.
   - An OpenAI client can be created inside `process_stuck_jobs.zip`, the only zip with `openai` but without `httpx` and `certifi`. Only the imports have been checked, statically.
 - **Messages `process_failed_events` can never handle (user decision).** An unrecognised function name, a service-error record whose `requestPayload` fails validation, or an `errorType` containing whitespace makes it raise, so SQS redelivers the message every 180 s until it expires. A job is still failed and reported later through `process_stuck_jobs`; a `setup_project` failure is never reported. Options: keep this, or log and drop such messages.
-- **SQS send timeout (user decision).** The failure queue client keeps botocore's 60 s connect and read timeouts, so a hung send could outlast `process_summary`'s 85 s limit before the lease is released, and would blow an entry point's deadline. Entry points need a short send timeout.
+- **SQS send timeout (user decision).** The failure queue client keeps botocore's 60 s connect and read timeouts, so a hung send could outlast `process_summary`'s 85 s limit before the lease is released. Entry points send nothing to the queue.
 
 ## 3. Infra contract for Terraform
 
@@ -103,8 +102,8 @@ What the Python code will expect from the infrastructure once section 1 is done.
 
   | Lambda | Trigger | Env vars | SSM parameters | DynamoDB | Invokes or sends | Timeout |
   |---|---|---|---|---|---|---|
-  | `slack_webhook` | `POST /events`, `/meeting_summary`, `/setup`, `/modals` | `PROCESS_SUMMARY_FN`, `SETUP_PROJECT_FN`, `FAILURE_QUEUE_URL` | `slack-signing-secret`, `slack-bot-token` | none | invoke `process_summary`, `setup_project`; send to `failed_events_queue` | A few seconds; must answer Slack within **3 s**, cold start, `files.info` and `views.open` (capped at 2 s) included |
-  | `ticket_generator_webhook` | `POST /tickets_generated` | `PROCESS_TICKETS_FN`, `FAILURE_QUEUE_URL` | `openai-webhook-secret` | none | invoke `process_tickets`; send to `failed_events_queue` | A few seconds; quick 2xx for OpenAI |
+  | `slack_webhook` | `POST /events`, `/meeting_summary`, `/setup`, `/modals` | `PROCESS_SUMMARY_FN`, `SETUP_PROJECT_FN` | `slack-signing-secret`, `slack-bot-token` | none | invoke `process_summary`, `setup_project` | A few seconds; must answer Slack within **3 s**, cold start, `files.info` and `views.open` (capped at 2 s) included |
+  | `ticket_generator_webhook` | `POST /tickets_generated` | `PROCESS_TICKETS_FN` | `openai-webhook-secret` | none | invoke `process_tickets` | A few seconds; quick 2xx for OpenAI |
   | `process_summary` | async | `JOBS_TABLE`, `LINKS_TABLE`, `FAILURE_QUEUE_URL` | `slack-bot-token`, `openai-api-key`, `generation-model` | jobs: `PutItem`, `UpdateItem`; links: `GetItem`, `UpdateItem` | send to `failed_events_queue` | **≤ 85 s** |
   | `process_tickets` | async | `JOBS_TABLE`, `EMBEDDINGS_TABLE`, `FAILURE_QUEUE_URL` | `slack-bot-token`, `openai-api-key`, `github-token`, `judge-api-key`, `judge-model`, `duplicate-threshold`, `embeddings-api-key`, `embedding-model`, `embedding-dimensions`, `shortlist-top-k`, `shortlist-min-similarity` | jobs: `UpdateItem`, `Query` on `<jobs-table-arn>/index/response_id-index`; embeddings: `Query`, `BatchWriteItem` | send to `failed_events_queue` | **≤ 175 s** |
   | `setup_project` | async | `LINKS_TABLE`, `FAILURE_QUEUE_URL` | `github-token`, `slack-bot-token` | links: `UpdateItem` | send to `failed_events_queue` | A few GitHub and Slack calls at 10 s each |

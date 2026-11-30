@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "HandoffToProcessSummary",
-  "description": "Asynchronous invocation payload sent by summary-posted to process-summary. The huddle path carries IDs only (process-summary resolves the thread with files.info); the manual path carries the summary text and what process-summary needs to find summary-posted's in-channel ack with conversations.history.",
+  "description": "Asynchronous invocation payload sent by slack_webhook to process_summary. The huddle path is sent only for a file that files.info shows is a Slack-generated huddle summary, and carries IDs and the thread to reply in; the manual path carries the summary text and what process_summary needs to find slack_webhook's in-channel ack with conversations.history.",
   "oneOf": [
     {
       "$ref": "#/$defs/huddle_handoff"
@@ -41,13 +41,21 @@
           "pattern": "^[A-Z][A-Z0-9]+$"
         },
         "user_id": {
-          "description": "The user who shared the file (USLACKBOT for huddle summaries).",
+          "description": "The user who shared the file.",
           "type": "string",
           "pattern": "^[A-Z][A-Z0-9]+$"
         },
         "event_ts": {
           "description": "The file_shared event's event_ts.",
           "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "thread_ts": {
+          "description": "The thread to reply in, taken from the message that shared the file in channel_id: that message's thread_ts, or its ts if it is not a thread reply. Absent or null if files.info lists no share in the channel; process_summary then replies at channel level.",
+          "type": [
+            "string",
+            "null"
+          ],
           "pattern": "^[0-9]+(\\.[0-9]+)?$"
         }
       },
@@ -62,7 +70,7 @@
       "additionalProperties": false
     },
     "manual_handoff": {
-      "description": "A user ran /meetingsummary with the summary text. There is no thread_ts: process-summary finds the ack later and may fall back to channel level.",
+      "description": "A user ran /meetingsummary with the summary text. There is no thread_ts: process_summary finds the ack later and may fall back to channel level.",
       "type": "object",
       "properties": {
         "source": {
@@ -84,7 +92,7 @@
           "pattern": "^[A-Z][A-Z0-9]+$"
         },
         "command_ts": {
-          "description": "When the command was sent (the X-Slack-Request-Timestamp header); process-summary searches channel history from here.",
+          "description": "When the command was sent (the X-Slack-Request-Timestamp header); process_summary searches channel history from here.",
           "type": "string",
           "pattern": "^[0-9]+(\\.[0-9]+)?$"
         },
@@ -94,7 +102,7 @@
           "pattern": "\\S"
         },
         "job_reference": {
-          "description": "Short reference derived from job_id that summary-posted puts in its in-channel ack, so process-summary can find the ack.",
+          "description": "Short reference derived from job_id that slack_webhook puts in its in-channel ack, so process_summary can find the ack.",
           "type": "string",
           "pattern": "^\\S+$"
         }

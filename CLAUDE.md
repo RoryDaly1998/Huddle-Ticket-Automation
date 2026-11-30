@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Slack huddle summaries → LLM-extracted action items → de-duplicated against the channel's GitHub Project → added as **draft items**.
 
-The only deployed implementation is the **n8n workflows** in `n8n-workflows/` (set up per [README.md](README.md)). A Python/AWS rewrite lives under `src/`, `tests/`, `contracts/`, `prompts/` and `scripts/`; Terraform does not exist yet.
+The only deployed implementation is the **n8n workflows** in `n8n/` (set up per [README.md](README.md)). A Python/AWS rewrite lives under `src/`, `tests/`, `contract-schemas/`, `prompts/` and `scripts/`; Terraform does not exist yet.
 
-The code still implements the previous design (eight Lambdas, hand-written models). The target is seven Lambdas: `slack_webhook` and `ticket_generator_webhook` (API Gateway entry points), `process_summary`, `process_tickets` and `setup_project` (asynchronously invoked workers), `process_failed_events` (fed by `failed_events_queue`) and `process_stuck_jobs` (EventBridge Scheduler, every 15 minutes). [python-refactor-plan.md](docs/python-refactor-plan.md) lists the migration steps in order.
+The code implements the target design's seven Lambdas: `slack_webhook` and `ticket_generator_webhook` (API Gateway entry points), `process_summary`, `process_tickets` and `setup_project` (asynchronously invoked workers), `process_failed_events` (fed by `failed_events_queue`) and `process_stuck_jobs` (EventBridge Scheduler, every 15 minutes). Their pydantic models, in `src/python_common/contracts/`, are generated from `contract-schemas/`; hand-written behaviour beside them is in `src/python_common/contract_support/`.
 
 ## Where to look
 
@@ -17,7 +17,7 @@ The code still implements the previous design (eight Lambdas, hand-written model
 
 ## Commands
 
-Run manually (no CI yet): `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest`. Build the Lambda zips with `uv run python scripts/build.py`. The user commits; never commit.
+Run manually (no CI yet): `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest`. Regenerate the contract models after changing a schema with `uv run python scripts/generate_models.py`. Build the Lambda zips with `uv run python scripts/build.py`. The user commits; never commit.
 
 ## CodeGraph
 
@@ -25,15 +25,13 @@ Use `codegraph_explore` for changes that span several modules. For a small fix o
 
 ## Rules
 
-These describe the target. Until the plan step that introduces a rule has landed, keep the existing code, models, fixtures and tests working; never delete them ahead of the plan.
-
 - **Schema naming:** `<operation>_to_<destination>` in snake_case: what the payload is, then who receives it (`add_tickets_to_github`, `ticket_ids_to_process_tickets`). Destinations are Lambda names, `db_<table>`, `slack`/`github`, or a vendor role (`ticket_generator`, `embedder`, `duplicate_judge`). `confirm_receipt_to_<destination>` only when nothing in the body is used. One schema per call; a queue is never a destination. Details in architecture §8.
 - **Generated models:** pydantic models are generated from the JSON Schemas and committed; never edit them by hand. Change the schema and regenerate. A class's name is its schema's name in PascalCase.
 - **Unit tests only:** pytest with fakes and inline test data; no shared fixture or vector files.
 - **Never store huddle transcripts or summary text** in our storage (DynamoDB, including `failed_events_store`, and logs). The only exception is Lambda's own copy of a failed manual-path payload in `failed_events_queue`.
 - **Failures take one path (architecture §5.5):** only server-side failures enter it.
   - Workers never mark a job `failed` or post failure messages. A permanent error is sent to `failed_events_queue` and the worker returns; a retryable one releases the lease and is re-raised for Lambda's retries.
-  - Entry points send a handled error to the queue and answer 2xx; only unexpected or transient errors answer 5xx, so the sender retries.
+  - Entry points never send to the queue: a problem a retry cannot fix is answered directly (a 4xx or a private Slack reply); only unexpected or transient errors answer 5xx, so the sender retries.
   - Only `process_failed_events` fails jobs and messages users, once. Nothing moves a job out of `failed` or `completed`.
 - **No partial-success handling:** steps are idempotent and a failure fails the whole run; a retry redoes it.
 - **Retry timing is coupled:** the workers' 10-minute maximum event age and the 30-minute stuck-job cutoff depend on each other. Change them together.

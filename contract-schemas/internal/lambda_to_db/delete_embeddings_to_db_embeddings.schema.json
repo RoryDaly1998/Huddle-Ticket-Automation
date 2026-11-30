@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DeleteEmbeddingsToDbEmbeddings",
+  "description": "The key of one DeleteRequest in a BatchWriteItem on the DynamoDB embeddings table: process_tickets deletes the rows of items no longer in the project.",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "description": "GitHub Project node ID: the partition key.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "item_id": {
+      "description": "Project item node ID: the sort key.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    }
+  },
+  "required": [
+    "project_id",
+    "item_id"
+  ],
+  "additionalProperties": false
+}

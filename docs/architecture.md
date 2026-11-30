@@ -1,6 +1,6 @@
 # Huddle Ticket Automation: Architecture
 
-**Status:** Draft v0.6 · **Last updated:** 2026-11-26 · **Scope:** high-level architecture. Detailed designs (schemas, IAM policies, Terraform modules) live in separate documents. The code is being migrated to this version; [python-refactor-plan.md](python-refactor-plan.md) tracks the work.
+**Status:** Draft v0.6 · **Last updated:** 2026-11-29 · **Scope:** high-level architecture. Detailed designs (schemas, IAM policies, Terraform modules) live in separate documents. The code is being migrated to this version; [python-refactor-plan.md](python-refactor-plan.md) tracks the work.
 
 ---
 
@@ -71,8 +71,6 @@ flowchart LR
   SlackIn -->|async invoke| Summary
   SlackIn -->|async invoke| Setup
   GenIn -->|async invoke| Tickets
-  SlackIn -.->|handled error| FailQ
-  GenIn -.->|handled error| FailQ
   Summary -.->|failure| FailQ
   Tickets -.->|failure| FailQ
   Setup -.->|failure| FailQ
@@ -121,8 +119,8 @@ The default API Gateway URL is used; no custom domain is required. There is **no
 
 | Component | Trigger | Responsibility |
 |---|---|---|
-| **slack_webhook** | API Gateway (the four Slack routes) | Verify the Slack signature and timestamp over the raw body on every route. `/events`: answer the URL-verification challenge; for `file_shared`, call `files.info` and hand off only files that are Slack-generated huddle summaries, with the message's `ts`/`thread_ts` for the reply, and ignore every other file. `/meeting_summary`: hand off the summary text and reply in the channel with an acknowledgement carrying a short job reference. `/setup`: open the setup modal with `views.open` inside the `trigger_id` window. `/modals`: hand the submission to `setup_project`. Hand-offs are asynchronous invocations of `process_summary` or `setup_project`; the Lambda returns as soon as the invocation is accepted and never waits on the user. Everything, including `files.info` and `views.open`, fits in Slack's 3 seconds. |
-| **ticket_generator_webhook** | API Gateway (`/tickets_generated`) | Verify the webhook signature (Standard Webhooks headers). Asynchronously invoke `process_tickets` with `{response_id, event_type}`. Return 2xx only after Lambda has accepted the invocation. |
+| **slack_webhook** | API Gateway (the four Slack routes) | Verify the Slack signature and timestamp over the raw body on every route. `/events`: answer the URL-verification challenge; for `file_shared`, call `files.info` and hand off only files that are Slack-generated huddle summaries, with the message's `ts`/`thread_ts` for the reply, and ignore every other file. `/meeting_summary`: hand off the summary text and reply in the channel with an acknowledgement carrying a short job reference. `/setup`: open the setup modal with `views.open` inside the `trigger_id` window. `/modals`: hand the submission to `setup_project`. Hand-offs are asynchronous invocations of `process_summary` or `setup_project`; the Lambda returns as soon as the invocation is accepted and never waits on the user. Everything, including `files.info` and `views.open`, fits in Slack's 3 seconds. A problem the user can act on is answered directly (for example a private reply asking them to run `/setup` again when the modal cannot open); nothing is sent to `failed_events_queue` (§5.5). |
+| **ticket_generator_webhook** | API Gateway (`/tickets_generated`) | Verify the webhook signature (Standard Webhooks headers). Asynchronously invoke `process_tickets` with `{response_id, event_type}`. Return 2xx only after Lambda has accepted the invocation. Nothing is sent to `failed_events_queue` (§5.5). |
 | **process_summary** | Async invoke (from `slack_webhook`) | Claim the job (conditional write). Look up the channel's project; if none, tell the user to run `/setup` and complete the job; otherwise record `last_summary_at` on the link. Huddle path: fetch the summary with `canvases.getContent`; the reply location came in the hand-off. Manual path: slash commands carry no message timestamp, so find `slack_webhook`'s in-channel acknowledgement (it includes the job reference) with `conversations.history` and reply in its thread, falling back to the channel if it never appears. Start a **background** OpenAI response with the ticket-extraction prompt and structured-output schema. Record the response ID and move the job to `generating`. |
 | **process_tickets** | Async invoke (from `ticket_generator_webhook` or `process_stuck_jobs`) | Move the job to `finishing` (conditional transition, so duplicate deliveries are harmless). Retrieve the response. Fetch the project's existing Issues and DraftIssues from GitHub (paginated; pull requests and archived items are excluded). Sync the embedding cache, embed the new tickets, shortlist the most similar candidates for each new ticket, and judge each new ticket against its shortlist in parallel (§7, *Duplicate detection*). Create draft items, each with a `## Summary` section, for tickets that are not duplicates, in one GraphQL request, and cache their embeddings under the returned item IDs. Reply in the Slack thread and mark the job `completed`. A failed, cancelled or incomplete generation is a failure (§5.5). |
 | **setup_project** | Async invoke (from `slack_webhook`) | After the modal is submitted: validate the project URL and repo URL, confirm the bot can write to the project, accept a pending repo invitation if present, upsert the channel→project link, confirm in the channel. Problems the user can fix are explained in the channel and are not failures. |
@@ -215,12 +213,11 @@ Only `process_failed_events` moves a job to `failed`, and nothing moves a job ou
 
 ### 5.5 Failures
 
-Every server-side failure takes one path, so users hear about each failed job exactly once and every failure is logged permanently. User-side problems (an unverified or malformed request, a setup URL the user can fix) are answered directly and never enter this path.
+Every server-side failure of a job or a worker takes one path, so users hear about each failed job exactly once and every such failure is logged permanently. User-side problems (an unverified or malformed request, a setup URL the user can fix) are answered directly, as is everything that goes wrong at an entry point (item 1), and never enter this path.
 
 ```mermaid
 flowchart LR
-  E["slack_webhook, ticket_generator_webhook"] -->|handled error, then 2xx| Q[("SQS: failed_events_queue")]
-  W["process_summary, process_tickets, setup_project"] -->|runtime error, then return| Q
+  W["process_summary, process_tickets, setup_project"] -->|runtime error, then return| Q[("SQS: failed_events_queue")]
   L["Lambda service: retries exhausted, max event age passed, timeout or crash"] -->|service error| Q
   C[process_stuck_jobs] -->|stuck job| Q
   Q --> F[process_failed_events]
@@ -234,11 +231,11 @@ The queue is transport only. Two message shapes arrive, each with its own schema
 - `runtime_error_to_process_failed_events`: a failure one of our Lambdas recognised and sent itself, with the job's ID, the sender, a short reason code, the channel and the thread if known. Never summary text.
 - `service_error_to_process_failed_events`: the Lambda service's on-failure record for an async invocation that failed for good. Its shape is AWS's, not ours.
 
-1. **Entry points** (`slack_webhook`, `ticket_generator_webhook`): a handled error after verification is sent as a runtime error and the request is answered with **2xx**, so the sender does not retry it. Only unexpected or transient errors (including a rejected async invoke or a failed `files.info` call) are answered with **5xx**, so Slack or OpenAI retries the request. Entry points are not invoked asynchronously, so they never produce service errors.
+1. **Entry points** (`slack_webhook`, `ticket_generator_webhook`) send nothing to the queue: they have no handled errors that need it. A problem a retry cannot fix is answered directly, for example with a 4xx for an unverified or malformed request, or a private reply asking the user to run `/setup` again when the setup modal cannot open. Only unexpected or transient errors (including a rejected async invoke or a failed `files.info` call) are answered with **5xx**, so Slack or OpenAI retries the request. Entry points are not invoked asynchronously, so they never produce service errors either.
 2. **Workers** classify errors (`python_common.failures`). A permanent one (for example GitHub refusing a request, or a generation that failed) is sent as a runtime error and the worker returns normally, so Lambda does not retry. A retryable one releases the lease and is re-raised for Lambda's retries; if those run out, the Lambda service sends a service error. Workers never mark jobs failed or post failure messages. If the send to the queue itself fails, the worker treats it as retryable.
 3. **`process_failed_events`** handles each message once:
    - Skip a service error whose final error is `LeaseHeld`: another run owns the job.
-   - Mark the job `failed` with the reason, in one conditional write that is refused if the job has `completed` (then stop). A failure with no job row, such as one from `setup_project` or an entry point, carries on.
+   - Mark the job `failed` with the reason, in one conditional write that is refused if the job has `completed` (then stop). A failure with no job row, such as one from `setup_project`, carries on.
    - Create the `failed_events_store` row, only if its `id` is new. If it exists, stop: the failure was already handled, so a redelivered message never posts twice.
    - Post one message, in the thread if known, otherwise in the channel. Summary failures ask the user to check the project and run `/meetingsummary`; resharing a huddle file does not work, because its job ID is already taken. Setup failures ask the user to run `/setup` again.
    - Record whether the message was sent (`message_sent`). A Slack error is logged and never retried: failed runs are not critical, since a user can always rerun.
@@ -292,8 +289,8 @@ The permanent failure log, written only by `process_failed_events`, one row per 
 
 | Attribute | Type | Notes |
 |---|---|---|
-| `id` (PK) | string | The job ID; for a failure with no job (`setup_project`, an entry point), the request ID. Created with a conditional put, so each failure is handled once |
-| `sender` | string | The Lambda that failed: `slack_webhook`, `ticket_generator_webhook`, `process_summary`, `process_tickets`, `setup_project` or `process_stuck_jobs` |
+| `id` (PK) | string | The job ID; for a failure with no job (`setup_project`), the request ID. Created with a conditional put, so each failure is handled once |
+| `sender` | string | The Lambda that failed: `process_summary`, `process_tickets`, `setup_project` or `process_stuck_jobs`. The schemas also allow `slack_webhook` and `ticket_generator_webhook`, which send no failures today (§5.5) |
 | `reason` | string | A short code: the sender's error code (e.g. `github_forbidden`, `generation_failed`), `<condition>:<errorType>` for a service error (e.g. `RetriesExhausted:GitHubUnavailable`, with `Unknown` as the error type when Lambda reports none), or `stuck_<status>` |
 | `channel_id`, `thread_ts` | string | Where the message went; `thread_ts` only if known |
 | `failed_at` | number | Unix seconds when `process_failed_events` logged it |
@@ -382,7 +379,7 @@ The two stages fail differently: embeddings measure topic, so "Add dark mode" an
 - **Models are generated from the schemas.** The pydantic models are generated with `datamodel-code-generator` and committed; they are never edited by hand. Rust will generate serde types the same way (`typify`). A check fails if regenerating would change the committed models (a pre-commit hook and CI, in the CI/CD phase). Behaviour a schema cannot express (cross-field checks, the embed text, vector packing, keeping payloads out of `repr`) lives in hand-written code beside the generated models, and the shared model settings (strict, frozen, input hidden from errors) on a hand-written base class.
 - **Schema naming rule (project-wide).** A schema is named `<operation>_to_<destination>` in snake_case: what the payload is, then who receives it. A request and its response can therefore name different operations, each describing its own payload (`add_tickets_to_github`, then `ticket_ids_to_process_tickets`). Destinations are our Lambdas by name, storage as `db_<table>`, Slack and GitHub by vendor name, and swappable vendor seams by role (`ticket_generator`, `embedder`, `duplicate_judge`), so a vendor swap does not rename a contract. A response is `confirm_receipt_to_<destination>` only when nothing in its body is used; `confirm_receipt_to_slack` is the one shared schema for an empty 200 to Slack. A queue is transport, never a destination.
 - **Class names are schema names.** Every generated class is its schema's name in PascalCase (`add_job_to_db_jobs` → `AddJobToDbJobs`); there are no separate domain names.
-- **Schemas describe what we rely on.** Schemas for payloads we receive describe only the fields we read and allow any others; schemas for payloads we send are exact.
+- **Schemas describe what we rely on.** Schemas for payloads we receive describe only the fields we read and allow any others; schemas for payloads we send are exact. Two payloads are exact although we receive them, because we wrote the data ourselves: the `private_metadata` of the setup modal (inside `setup_form_to_slack_webhook`), and `cached_embeddings_to_process_tickets`, so a cached row with any other attribute is a cache miss and is rebuilt.
 - **No shared fixtures or test vectors for now.** Tests are unit tests (§13). Logic that must match across languages (Slack signature verification, Standard Webhooks verification, job-ID derivation, the embed text and its hash) is small and specified in this document; shared vectors can be reintroduced before the Rust port (§16).
 - **Deployment is runtime-agnostic.** One Terraform `lambda_function` module takes runtime, handler and artifact as variables (Python on a Python runtime; Rust as a `bootstrap` binary on `provided.al2023`). Use arm64 for both.
 - **State is stored in language-neutral shapes** (plain strings, numbers, lists, and little-endian float32 bytes for vectors).
@@ -391,9 +388,9 @@ The two stages fail differently: embeddings measure topic, so "Add dark mode" an
 
 | Directory | Schemas |
 |---|---|
-| `internal/lambda_to_lambda` | `handoff_to_process_summary`, `handoff_to_setup_project`, `handoff_to_process_tickets` (from `ticket_generator_webhook` and `process_stuck_jobs`), `runtime_error_to_process_failed_events`, `service_error_to_process_failed_events` |
-| `internal/lambda_to_db` | `add_job_to_db_jobs`, `update_job_to_db_jobs`, `check_stuck_jobs_to_db_jobs`, `stuck_jobs_to_process_stuck_jobs`, `linked_project_to_db_channel_project_link`, `linked_project_to_process_summary`, `add_project_to_db_channel_project_link`, `ticket_embeddings_to_db_embeddings`, `failed_events_to_db_failed_events_store` |
-| `external/slack` | Inbound: `url_verification_to_slack_webhook`, `automatic_summary_to_slack_webhook`, `manual_summary_to_slack_webhook`, `setup_command_to_slack_webhook`, `setup_form_to_slack_webhook`. Our replies: `url_verification_to_slack`, `summary_response_to_slack`, `confirm_receipt_to_slack`. Web API: `file_info_to_slack` / `file_info_to_slack_webhook`, `setup_form_to_slack` (`views.open`) / `confirm_receipt_to_slack_webhook`, `canvas_content_to_slack` / `canvas_content_to_process_summary`, `conversation_history_to_slack` / `conversation_history_to_process_summary`, `send_message_to_slack` / `confirm_receipt_to_lambdas` |
+| `internal/lambda_to_lambda` | `handoff_to_process_summary`, `handoff_to_setup_project`, `handoff_to_process_tickets` (from `ticket_generator_webhook` and `process_stuck_jobs`), `runtime_error_to_process_failed_events`, `service_error_to_process_failed_events`, `queued_errors_to_process_failed_events` (the SQS event that delivers them) |
+| `internal/lambda_to_db` | `add_job_to_db_jobs`, `update_job_to_db_jobs`, `check_stuck_jobs_to_db_jobs`, `stuck_jobs_to_process_stuck_jobs`, `linked_project_to_db_channel_project_link`, `linked_project_to_process_summary`, `add_project_to_db_channel_project_link`, `ticket_embeddings_to_db_embeddings`, `failed_events_to_db_failed_events_store`, `find_job_to_db_jobs` / `found_job_to_lambdas`, `get_job_to_db_jobs` / `stored_job_to_lambdas`, `failed_job_to_process_failed_events`, `find_embeddings_to_db_embeddings` / `cached_embeddings_to_process_tickets`, `delete_embeddings_to_db_embeddings`, `mark_message_sent_to_db_failed_events_store` |
+| `external/slack` | Inbound: `url_verification_to_slack_webhook`, `automatic_summary_to_slack_webhook`, `manual_summary_to_slack_webhook`, `setup_command_to_slack_webhook`, `setup_form_to_slack_webhook`; routing reads: `event_type_to_slack_webhook`, `interaction_type_to_slack_webhook`. Our replies: `url_verification_to_slack`, `summary_response_to_slack`, `setup_errors_to_slack`, `confirm_receipt_to_slack`. Web API: `file_info_to_slack` / `file_info_to_slack_webhook`, `setup_form_to_slack` (`views.open`) / `confirm_receipt_to_slack_webhook`, `canvas_content_to_slack` / `canvas_content_to_process_summary`, `conversation_history_to_slack` / `conversation_history_to_process_summary`, `send_message_to_slack` / `confirm_receipt_to_lambdas` |
 | `external/ticket_generator` | `summary_to_ticket_generator` / `receipt_id_to_process_summary` (create), `completion_notice_to_ticket_generator_webhook` / `confirm_receipt_to_ticket_generator` (webhook), `get_tickets_to_ticket_generator` / `tickets_to_process_tickets` (retrieve), `check_response_finished_to_ticket_generator` / `finished_responses_to_process_stuck_jobs` (status check) |
 | `external/embedder` | `embed_tickets_to_embedder` / `embeddings_to_process_tickets` |
 | `external/duplicate_judge` | `tickets_to_duplicate_judge` / `duplicate_results_to_process_tickets` |
@@ -441,7 +438,7 @@ The two stages fail differently: embeddings measure topic, so "Add dark mode" an
 ## 9. Security
 
 - **Request verification.** Every public route verifies its signature over the raw request body before doing any work: Slack's signing secret plus timestamp window on the four Slack routes, the Standard Webhooks signature on `/tickets_generated`. Unverified requests are rejected with 4xx and never reach an LLM or the failure queue.
-- **Least-privilege IAM per Lambda.** For example, `ticket_generator_webhook` can read only the webhook secret, invoke `process_tickets` and send to `failed_events_queue`; `slack_webhook` can read the Slack signing secret and bot token and invoke `process_summary` and `setup_project`; only `process_summary`, `process_tickets` and `process_stuck_jobs` can read the OpenAI key; only `process_tickets` can read the judge and embeddings keys and the `embeddings` table; only `process_failed_events` can write `failed_events_store`. Because `slack_webhook` handles every Slack route, the code that answers file events can read the bot token; that is acceptable under the trusted-organisation model, and the token is loaded only on routes that call the Web API.
+- **Least-privilege IAM per Lambda.** For example, `ticket_generator_webhook` can read only the webhook secret and invoke `process_tickets`; `slack_webhook` can read the Slack signing secret and bot token and invoke `process_summary` and `setup_project`; only `process_summary`, `process_tickets` and `process_stuck_jobs` can read the OpenAI key; only `process_tickets` can read the judge and embeddings keys and the `embeddings` table; only `process_failed_events` can write `failed_events_store`; neither entry point can send to `failed_events_queue`. Because `slack_webhook` handles every Slack route, the code that answers file events can read the bot token; that is acceptable under the trusted-organisation model, and the token is loaded only on routes that call the Web API.
 - **Secrets** live in SSM Parameter Store (SecureString). Terraform creates the parameters with placeholder values and ignores later changes; the real values come from GitHub Actions secrets and are written by the deploy workflow, so they never enter Terraform state.
 - **No stored transcripts.** DynamoDB holds IDs, status, failure reason codes, and (in `embeddings`) vectors and hashes derived from ticket titles and summaries, which already live in GitHub. It never holds transcript or summary text. Embeddings can be partly inverted back into text; that is an accepted risk, since the source text is ticket content rather than transcripts. Transcript text is never logged. On the manual path the summary text travels in the invocation payload, which Lambda holds for at most the 10-minute maximum event age. If the run fails for good, Lambda copies that payload into `failed_events_queue`. `process_failed_events` deletes the message once handled and never copies the payload into `failed_events_store`, but a message it cannot handle stays in the queue for the default 4-day retention. That short-lived copy is an accepted exception.
 - **OpenAI retention.** The background response is created with `store=true`, so OpenAI keeps the response, including the summary input, for at least 30 days. With `store=false` it would be deleted after about 10 minutes, but `process_tickets` must be able to retrieve it whenever the webhook arrives, and `process_stuck_jobs` checks it 30–45 minutes after the job started (§5.6). Robust retrieval was chosen over shorter retention. "No stored transcripts" still holds for our own storage (DynamoDB and logs). Background mode is also not ZDR-compatible. Both are acceptable today (no retention requirement), and are one reason generation sits behind the `TicketGenerator` interface.
@@ -456,7 +453,7 @@ The two stages fail differently: embeddings measure topic, so "Add dark mode" an
 | Slack 3-second deadline | The Slack routes only verify, call `files.info` or `views.open` where needed, and hand off. If they are slow, Slack retries the request, and the job ID drops the duplicate. |
 | `files.info` fails at `slack_webhook` (rate limit, Slack error) | Return 5xx; Slack retries the event (up to three times). |
 | Async invoke is rejected at an entry point (for example throttled) | Return 5xx; the sender retries. 2xx is returned only after Lambda accepts the invocation. |
-| An entry point meets a handled error after verification | Send it to `failed_events_queue` and return 2xx (§5.5). |
+| An entry point meets a problem after verification that a retry cannot fix (a malformed body, a setup modal that cannot open) | Answer it directly (400, or a private reply asking the user to run `/setup` again); nothing is sent to `failed_events_queue` (§5.5). |
 | Duplicate OpenAI webhook delivery (at-least-once) | `process_tickets`'s conditional transition drops duplicates. |
 | OpenAI delivers the webhook late, or never | `process_stuck_jobs` checks the response 30–45 minutes after the job started: it recovers a completed one through `process_tickets`, and fails the job otherwise (§5.6). A webhook arriving after the job failed is dropped. |
 | Generation fails, is cancelled or incomplete | The webhook subscribes to these events too; `process_tickets` sends the failure to `failed_events_queue`, and `process_failed_events` tells the thread. |
@@ -503,12 +500,12 @@ Deliberately avoided: an Application Load Balancer (roughly $16+/month idle), a 
 
 Steps 2, 3 and 6 are manual and belong in the README. Later deployments need no manual secret handling: the secrets are already in GitHub.
 
-The current `slack-bot-manifest.json` already carries the bot scopes (`canvases:read`, `channels:history`, `channels:read`, `chat:write`, `commands`, `files:read`, `groups:history`, `groups:read`), the `file_shared` event and both slash commands, all with empty URLs. The target manifest additionally needs interactivity enabled (for the setup modal submission) and its request URL, and its `long_description` should stop referring to n8n.
+The current `slack-bot-manifest.json` already carries the bot scopes (`canvases:read`, `channels:history`, `channels:read`, `chat:write`, `commands`, `files:read`, `groups:history`, `groups:read`), the `file_shared` event and both slash commands, all with empty URLs.
 
 ## 13. Observability and testing
 
 - **Logging:** structured JSON with `job_id` as the correlation ID. Python uses AWS Lambda Powertools (Logger, Parameters, Metrics); Rust will use `tracing`. Idempotency is hand-rolled via conditional writes (portable) rather than Powertools' idempotency utility.
-- **Failure log:** every failure is a permanent row in `failed_events_store` (§6), with its reason and whether the user was told. There are no alarms for now; alert routing is deferred.
+- **Failure log:** every failure of a job or a worker is a permanent row in `failed_events_store` (§6), with its reason and whether the user was told. There are no alarms for now; alert routing is deferred.
 - **Testing:** strict unit tests only, with fakes behind the interfaces in §7 and inline test data; no shared fixture or vector files. The generated models are kept in line with the schemas by regeneration, not by tests. Real-AWS integration tests are defined at the CI/CD stage.
 
 ## 14. Delivery roadmap
@@ -559,7 +556,7 @@ The current `slack-bot-manifest.json` already carries the bot scopes (`canvases:
 | 33 | One schema per call, in `contract-schemas/internal/` and `external/` by counterpart | Several calls per schema as `$def`s; a flat directory | Each schema describes exactly one payload, which suits model generation, and the layout shows where a contract sits |
 | 34 | Pydantic models generated from the schemas and committed; class names are schema names | Hand-written models checked against fixtures; comparing `model_json_schema()` with the schemas | The schema is the single source, so models cannot drift; Rust can generate its types the same way |
 | 35 | No shared fixtures or test vectors for now; strict unit tests only | Fixture files and cross-language vectors | Less to maintain while the design moves; vectors can return before the Rust port |
-| 36 | Entry points answer a handled error with 2xx and send it to the failure queue; only unexpected or transient errors get 5xx | Never queue from entry points; 5xx on every error | The user hears about a known failure once, and Slack or OpenAI retries only what a retry can fix |
+| 36 | Entry points never send to the failure queue: a problem a retry cannot fix is answered directly (a 4xx, or a private reply in Slack), and only unexpected or transient errors get 5xx | Send a handled error to the failure queue and answer 2xx; 5xx on every error | Entry points have no handled errors that a queued failure would serve: the direct reply already tells the user, the entry points need no queue access or send timeout, and Slack or OpenAI retries only what a retry can fix |
 | 37 | Secrets in GitHub Actions secrets, written to SSM by the deploy workflow over OIDC; non-secret settings as Terraform variables | Setting secrets by hand on every build; secrets as Terraform variables | No manual secret handling after the first deployment, and secrets never enter Terraform state |
 | 38 | No judge-threshold evaluation tooling; thresholds are set by hand in configuration | A labelled-pairs eval script | Less to maintain for now; tuning tooling can return if thresholds prove hard to set |
 
@@ -588,7 +585,7 @@ The current `slack-bot-manifest.json` already carries the bot scopes (`canvases:
 
 ### Known issues in the current n8n workflow (fix, do not port)
 
-Re-verified against `n8n-workflows/*.json` on 2026-11-22; all are still present.
+Re-verified against `n8n/*.json` on 2026-11-22; all are still present.
 
 **`transcription.json`**
 
@@ -600,7 +597,7 @@ Re-verified against `n8n-workflows/*.json` on 2026-11-22; all are still present.
 - **Weak huddle filter.** *If1* only checks `user_id == USLACKBOT`; any Slackbot-shared file passes, not just huddle summaries. The target checks the file with `files.info` in `slack_webhook`.
 - **No request verification.** The Slack trigger node and the two raw webhooks (`/meetingsummary`, `/setup`) do not verify Slack signatures (the README even says not to add a signing secret to the credential). The target verifies every request (§9).
 - **Partial failures.** Drafts are created one at a time; a failure partway is reported only as a count ("N tickets encountered an error"), with no record of which were created, so a retry can duplicate them. In the target, a retry's title check skips drafts already created (§7).
-- **Error handler coverage.** *transcription-error-handler* can reply in the thread only if *Get Upload Message Timestamp* ran, i.e. the huddle path after file lookup; other failures go to the channel root. It also emails via Gmail. The target handles every failure in `process_failed_events` (§5.5).
+- **Error handler coverage.** *transcription-error-handler* can reply in the thread only if *Get Upload Message Timestamp* ran, i.e. the huddle path after file lookup; other failures go to the channel root. It also emails via Gmail. The target handles every job and worker failure in `process_failed_events` (§5.5).
 
 **`setup.json`**
 
@@ -617,7 +614,7 @@ Re-verified against `n8n-workflows/*.json` on 2026-11-22; all are still present.
 - **HTTP API:** the cheaper API Gateway type that routes public HTTPS requests to Lambdas.
 - **Async invocation:** invoking a Lambda without waiting for it to finish. Lambda accepts the event, returns immediately, runs it later and retries failures.
 - **On-failure destination:** where Lambda sends a record of an asynchronous invocation that failed for good (the original payload, the error type and why it gave up); here, a service error.
-- **SQS:** a message queue. Here it is only `failed_events_queue`, which carries every failure to `process_failed_events`.
+- **SQS:** a message queue. Here it is only `failed_events_queue`, which carries every job and worker failure to `process_failed_events`.
 - **EventBridge Scheduler:** AWS's managed cron service; its `check_for_stuck_jobs` schedule invokes `process_stuck_jobs` every 15 minutes.
 - **Idempotent:** safe to run more than once with the same effect as running once.
 - **Conditional write:** a DynamoDB write that succeeds only if a condition holds (for example "this row does not exist yet"); the basis of our dedupe and state transitions.

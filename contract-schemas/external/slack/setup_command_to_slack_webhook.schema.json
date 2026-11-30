@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "SetupCommandToSlackWebhook",
-  "description": "A slash command posted to project-added, decoded from its form body (application/x-www-form-urlencoded; if a key repeats, its last value wins) after the signature check over the raw body. /setup opens the setup modal with views.open; any other command gets a private reply. Only the fields read are described; every other field is allowed and ignored.",
+  "description": "A slash command posted to slack_webhook's /setup route, decoded from its form body (application/x-www-form-urlencoded; if a key repeats, its last value wins) after the signature check over the raw body. /setup opens the setup modal with views.open; any other command gets a private reply. Only the fields read are described; every other field is allowed and ignored.",
   "type": "object",
   "properties": {
     "command": {

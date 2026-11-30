@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "FileInfoToSlackWebhook",
-  "description": "The response to file_info_to_slack: the file's huddle fields and where it was shared. Read today by process-summary and job-failed. Either a success (ok true) or a failure (ok false). A failed call raises Slack's error code (ratelimited is retried later) and nothing but ok and error is read. Only the fields read are described; every other field is allowed and ignored.",
+  "description": "The response to file_info_to_slack: the file's huddle fields and where it was shared. Read by slack_webhook to check that a shared file is a huddle summary and to find the thread to reply in. Either a success (ok true) or a failure (ok false). A failed call raises Slack's error code, so slack_webhook answers the event with a 5xx and Slack retries it; nothing but ok and error is read. Only the fields read are described; every other field is allowed and ignored.",
   "anyOf": [
     {
       "$ref": "#/$defs/success"

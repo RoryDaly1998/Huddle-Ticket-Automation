@@ -67,9 +67,9 @@ To test everything is working correctly connect your slack trigger node in n8n t
 
 ### 1.2 N8N
 
-Delete any exisiting nodes in your n8n workflow so that you are starting from a blank canvas. Copy the full JSON file found in `n8n-workflows/transcription.json` and paste it into your n8n workflow.
+Delete any exisiting nodes in your n8n workflow so that you are starting from a blank canvas. Copy the full JSON file found in `n8n/transcription.json` and paste it into your n8n workflow.
 
-Then create 2 new n8n workflows and copy into them the contents of the `n8n-workflows/setup.json` and `n8n-workflows/transcription-error-handler.json` files.
+Then create 2 new n8n workflows and copy into them the contents of the `n8n/setup.json` and `n8n/transcription-error-handler.json` files.
 
 #### 1.2.1 Data Tables
 

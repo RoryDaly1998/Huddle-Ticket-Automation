@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "CheckStuckJobsToDbJobs",
-  "description": "The parameters of the Scan of the DynamoDB jobs table that check-stale-jobs makes to find unfinished jobs created before a cutoff: it keeps the rows whose status is one of statuses and whose created_at is less than created_before, and follows every page.",
+  "description": "The parameters of the Scan of the DynamoDB jobs table that process_stuck_jobs makes to find unfinished jobs created before a cutoff: it keeps the rows whose status is one of statuses and whose created_at is less than created_before, and follows every page.",
   "type": "object",
   "properties": {
     "statuses": {

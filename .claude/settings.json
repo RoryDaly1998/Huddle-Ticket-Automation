@@ -1,0 +1,19 @@
+{
+  "env": {
+    "RUFF_OUTPUT_FORMAT": "concise",
+    "PYTEST_ADDOPTS": "-q --tb=short --no-header"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Grep|Glob|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-env-files.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

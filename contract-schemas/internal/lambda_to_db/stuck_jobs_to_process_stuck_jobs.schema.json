@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "StuckJobsToProcessStuckJobs",
-  "description": "One row of the DynamoDB jobs table as read back: each item the stuck-job Scan returns (check_stuck_jobs_to_db_jobs), read by check-stale-jobs. It describes the whole job record. Status moves received -> generating -> finishing -> completed, or to failed, by job-failed only, from any status but completed; the Scan returns only unfinished jobs. Transcript or summary text is never stored.",
+  "description": "One row of the DynamoDB jobs table as read back: each item the stuck-job Scan returns (check_stuck_jobs_to_db_jobs), read by process_stuck_jobs. It describes the whole job record. Status moves received -> generating -> finishing -> completed, or to failed, by process_failed_events only, from any status but completed; the Scan returns only unfinished jobs. Transcript or summary text is never stored.",
   "type": "object",
   "properties": {
     "job_id": {
@@ -72,7 +72,7 @@
       "minimum": 0
     },
     "claimed_at": {
-      "description": "Unix seconds when the process-summary claim lease started. Absent or null once released. While the job is received, a later claim succeeds only after the lease has expired (90 seconds) or been released.",
+      "description": "Unix seconds when the process_summary claim lease started. Absent or null once released. While the job is received, a later claim succeeds only after the lease has expired (90 seconds) or been released.",
       "type": [
         "integer",
         "null"
@@ -80,7 +80,7 @@
       "minimum": 0
     },
     "finishing_started_at": {
-      "description": "Unix seconds when the process-issues lease started. Absent or null once released. While the job is finishing, a later run takes over only after the lease has expired (180 seconds) or been released.",
+      "description": "Unix seconds when the process_tickets lease started. Absent or null once released. While the job is finishing, a later run takes over only after the lease has expired (180 seconds) or been released.",
       "type": [
         "integer",
         "null"

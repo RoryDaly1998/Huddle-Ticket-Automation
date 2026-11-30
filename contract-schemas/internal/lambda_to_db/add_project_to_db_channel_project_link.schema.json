@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "AddProjectToDbChannelProjectLink",
-  "description": "The UpdateItem setup-project makes on the DynamoDB channel_project_link table to link a channel to a project, creating the row or replacing only its project_id.",
+  "description": "The UpdateItem setup_project makes on the DynamoDB channel_project_link table to link a channel to a project, creating the row or replacing only its project_id.",
   "type": "object",
   "properties": {
     "channel_id": {

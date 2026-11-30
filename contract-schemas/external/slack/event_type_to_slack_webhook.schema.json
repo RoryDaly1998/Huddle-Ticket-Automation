@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EventTypeToSlackWebhook",
+  "description": "Any Events API body (application/json) posted to /events, as slack_webhook first reads it, after the signature check over the raw body, only far enough to choose what to do: a url_verification body is then read as url_verification_to_slack_webhook, an event_callback carrying a file_shared event as automatic_summary_to_slack_webhook, and anything else is answered with an empty 200 and ignored. Only the fields read are described; every other field is allowed and ignored.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "description": "The body's type, e.g. event_callback.",
+      "type": "string"
+    },
+    "event": {
+      "description": "The event an event_callback carries.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/callback_event"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "type"
+  ],
+  "$defs": {
+    "callback_event": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "The event's type, e.g. file_shared.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ]
+    }
+  }
+}

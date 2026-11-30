@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "TicketsToProcessTickets",
-  "description": "A retrieved OpenAI Response (the response to get_tickets_to_ticket_generator), as process-issues reads it. The tickets are JSON text inside the output, in the ticket_format_to_ticket_generator format, which is referred to rather than nested. Only the fields read are described; every other field is allowed and ignored.",
+  "description": "A retrieved OpenAI Response (the response to get_tickets_to_ticket_generator), as process_tickets reads it. The tickets are JSON text inside the output, in the ticket_format_to_ticket_generator format, which is referred to rather than nested. Only the fields read are described; every other field is allowed and ignored.",
   "type": "object",
   "properties": {
     "status": {

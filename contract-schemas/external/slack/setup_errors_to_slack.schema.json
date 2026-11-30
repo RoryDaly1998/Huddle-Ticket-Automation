@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SetupErrorsToSlack",
+  "description": "slack_webhook's reply to a setup modal submission (see setup_form_to_slack_webhook) whose URLs it cannot use (HTTP 200, application/json), exactly as sent: the modal stays open and shows each message under the input it names. At least one input has an error. A valid submission is answered with confirm_receipt_to_slack instead.",
+  "type": "object",
+  "properties": {
+    "response_action": {
+      "const": "errors"
+    },
+    "errors": {
+      "description": "A message for each invalid input, keyed by its block ID.",
+      "type": "object",
+      "properties": {
+        "project_url": {
+          "description": "What is wrong with the project URL.",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "repo_url": {
+          "description": "What is wrong with the repository URL.",
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "minProperties": 1,
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "response_action",
+    "errors"
+  ],
+  "additionalProperties": false
+}

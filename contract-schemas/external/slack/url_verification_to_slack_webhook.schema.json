@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "UrlVerificationToSlackWebhook",
-  "description": "Slack's handshake when the Events request URL is set, as summary-posted reads it from an Events API body (application/json) after the signature check over the raw body. Only the fields read are described; every other field is allowed and ignored.",
+  "description": "Slack's handshake when the Events request URL is set, as slack_webhook reads it from a POST /events body (application/json) after the signature check over the raw body. Only the fields read are described; every other field is allowed and ignored.",
   "type": "object",
   "properties": {
     "type": {

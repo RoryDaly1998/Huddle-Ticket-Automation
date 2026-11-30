@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "SetupFormToSlackWebhook",
-  "description": "The setup modal's submission (see setup_form_to_slack), posted to project-added as a form body (application/x-www-form-urlencoded) with a payload field, described decoded: the payload value is JSON text and is described as the JSON value it holds. It is read after the signature check over the raw body. Only a view_submission whose view.callback_id is setup_project is handled; any other interactive payload is answered with an empty 200 and ignored, and is not described here. Only the fields read are described; every other field is allowed and ignored.",
+  "description": "The setup modal's submission (see setup_form_to_slack), posted to slack_webhook's /modals route as a form body (application/x-www-form-urlencoded) with a payload field, described decoded: the payload value is JSON text and is described as the JSON value it holds. It is read after the signature check over the raw body. Only a view_submission whose view.callback_id is setup_project is handled; any other interactive payload is answered with an empty 200 and ignored, and is not described here. Only the fields read are described; every other field is allowed and ignored.",
   "type": "object",
   "properties": {
     "payload": {
@@ -34,7 +34,7 @@
               "const": "setup_project"
             },
             "private_metadata": {
-              "description": "JSON text {\"channel_id\": ...} as sent in the modal; project-added parses it and answers 400 if it is not.",
+              "description": "JSON text {\"channel_id\": ...} as sent in the modal; slack_webhook parses it and answers 400 if it is not.",
               "type": "string",
               "contentMediaType": "application/json",
               "contentSchema": {
@@ -80,7 +80,7 @@
   "$defs": {
     "setup_metadata": {
       "type": "object",
-      "description": "What private_metadata holds, as project-added sent it.",
+      "description": "What private_metadata holds, as slack_webhook sent it.",
       "properties": {
         "channel_id": {
           "description": "The channel /setup was run in.",

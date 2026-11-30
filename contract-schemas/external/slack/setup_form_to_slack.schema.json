@@ -19,7 +19,7 @@
   "additionalProperties": false,
   "$defs": {
     "setup_modal_view": {
-      "description": "The setup modal. Its callback_id, block IDs and action IDs are how project-added recognises the submission and reads its inputs back (see setup_form_to_slack_webhook). Length limits are Slack's.",
+      "description": "The setup modal. Its callback_id, block IDs and action IDs are how slack_webhook recognises the submission and reads its inputs back (see setup_form_to_slack_webhook). Length limits are Slack's.",
       "type": "object",
       "properties": {
         "type": {

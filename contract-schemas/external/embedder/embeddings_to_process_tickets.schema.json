@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "EmbeddingsToProcessTickets",
-  "description": "The embeddings response to an embed_tickets_to_embedder request, as read by process-issues. Only the fields process-issues reads are described; every other field is allowed and ignored. A response that does not match, or whose indexes are not exactly 0 to n - 1 for n inputs, or whose vectors do not have the requested number of values, is an embedding failure: duplicate detection then fails open for the batch.",
+  "description": "The embeddings response to an embed_tickets_to_embedder request, as read by process_tickets. Only the fields process_tickets reads are described; every other field is allowed and ignored. A response that does not match, or whose indexes are not exactly 0 to n - 1 for n inputs, or whose vectors do not have the requested number of values, is an embedding failure: duplicate detection then fails open for the batch.",
   "type": "object",
   "properties": {
     "data": {

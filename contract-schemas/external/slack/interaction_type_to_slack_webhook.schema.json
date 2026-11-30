@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InteractionTypeToSlackWebhook",
+  "description": "Any interactive payload, posted to slack_webhook's /modals route as a form body (application/x-www-form-urlencoded) with a payload field, described decoded: the payload value is JSON text and is described as the JSON value it holds. slack_webhook first reads it, after the signature check over the raw body, only far enough to choose what to do: a view_submission whose view.callback_id is setup_project is then read as setup_form_to_slack_webhook, and anything else is answered with an empty 200 and ignored. Only the fields read are described; every other field is allowed and ignored.",
+  "type": "object",
+  "properties": {
+    "payload": {
+      "description": "The decoded payload JSON.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "The interaction's type, e.g. view_submission.",
+          "type": "string"
+        },
+        "view": {
+          "description": "The view the interaction came from, if any.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/source_view"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type"
+      ]
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "$defs": {
+    "source_view": {
+      "type": "object",
+      "properties": {
+        "callback_id": {
+          "description": "The callback_id the view was opened with; empty when missing.",
+          "type": "string",
+          "default": ""
+        }
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 ---
 name: code-reviewer
 description: Adversarial Python code reviewer. Only for use by the python-developer agent, which calls it once per run with the list of files it changed. Do not invoke it directly for general review requests.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, mcp__codegraph__codegraph_explore
 model: inherit
 skills:
   - python-coding-standards

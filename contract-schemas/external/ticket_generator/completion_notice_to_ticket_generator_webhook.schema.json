@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "CompletionNoticeToTicketGeneratorWebhook",
-  "description": "An OpenAI webhook event body, as read by issues-generated after the Standard Webhooks signature check over the raw body. Only the four terminal response events (response.completed, response.failed, response.cancelled, response.incomplete) start work, and only they need data.id, which must not hold whitespace; any other event type is acknowledged and ignored without reading data. Only the fields issues-generated reads are described; every other field is allowed and ignored.",
+  "description": "An OpenAI webhook event body, as read by ticket_generator_webhook after the Standard Webhooks signature check over the raw body. Only the four terminal response events (response.completed, response.failed, response.cancelled, response.incomplete) start work, and only they need data.id, which must not hold whitespace; any other event type is acknowledged and ignored without reading data. Only the fields ticket_generator_webhook reads are described; every other field is allowed and ignored.",
   "type": "object",
   "properties": {
     "type": {

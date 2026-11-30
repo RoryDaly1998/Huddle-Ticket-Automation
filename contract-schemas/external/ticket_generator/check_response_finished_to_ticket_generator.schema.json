@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "CheckResponseFinishedToTicketGenerator",
-  "description": "The path parameter of GET /v1/responses/{response_id}, the request check-stale-jobs sends to see whether a stale job's background response has ended. The request has no body. The response is finished_responses_to_process_stuck_jobs.",
+  "description": "The path parameter of GET /v1/responses/{response_id}, the request process_stuck_jobs sends to see whether a stuck job's background response has ended. The request has no body. The response is finished_responses_to_process_stuck_jobs.",
   "type": "object",
   "properties": {
     "response_id": {

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "AutomaticSummaryToSlackWebhook",
-  "description": "An Events API event_callback body carrying a file_shared event, as summary-posted reads it from an application/json request after the signature check over the raw body. Only a file shared by Slackbot (user_id USLACKBOT) starts a job; process-summary then checks with files.info that it is a huddle summary. A body of another type, or with another event, is answered with an empty 200 and ignored, and is not described here. Only the fields read are described; every other field is allowed and ignored.",
+  "description": "An Events API event_callback body carrying a file_shared event, as slack_webhook reads it from a POST /events request (application/json) after the signature check over the raw body. slack_webhook checks every shared file with files.info and starts a job only for a Slack-generated huddle summary; any other file is answered with an empty 200 and ignored. A body of another type, or with another event, is answered the same way, and is not described here. Only the fields read are described; every other field is allowed and ignored.",
   "type": "object",
   "properties": {
     "type": {

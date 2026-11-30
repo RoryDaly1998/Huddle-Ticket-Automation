@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FindEmbeddingsToDbEmbeddings",
+  "description": "The parameters of one page of the Query of the DynamoDB embeddings table that process_tickets makes to read a project's cached vectors: the partition key and, for every page after the first, where to start. Each returned item is a cached_embeddings_to_process_tickets row.",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "description": "GitHub Project node ID: the partition key.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "exclusive_start_key": {
+      "description": "The previous page's LastEvaluatedKey; left out for the first page.",
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "description": "The last item's partition key.",
+          "type": "string",
+          "pattern": "^\\S+$"
+        },
+        "item_id": {
+          "description": "The last item's sort key.",
+          "type": "string",
+          "pattern": "^\\S+$"
+        }
+      },
+      "required": [
+        "project_id",
+        "item_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "project_id"
+  ],
+  "additionalProperties": false
+}

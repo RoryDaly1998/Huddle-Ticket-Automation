@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "FinishedResponsesToProcessStuckJobs",
-  "description": "A retrieved OpenAI Response (the response to check_response_finished_to_ticket_generator), as check-stale-jobs reads it: the same reading as tickets_to_process_tickets, so a completed response whose output text does not match the ticket format counts as one that could not be checked. Only the fields read are described; every other field is allowed and ignored.",
+  "description": "A retrieved OpenAI Response (the response to check_response_finished_to_ticket_generator), as process_stuck_jobs reads it: the same reading as tickets_to_process_tickets, so a completed response whose output text does not match the ticket format counts as one that could not be checked. Only the fields read are described; every other field is allowed and ignored.",
   "type": "object",
   "properties": {
     "status": {

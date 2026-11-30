@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MarkMessageSentToDbFailedEventsStore",
+  "description": "The conditional UpdateItem process_failed_events makes on the DynamoDB failed_events_store table once Slack accepts a failure message: the key and the attribute it sets. The row must already exist; that condition is not part of this payload.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "description": "The table's key (see failed_events_to_db_failed_events_store).",
+      "type": "string",
+      "pattern": "^\\S+$"
+    },
+    "message_sent": {
+      "const": true
+    }
+  },
+  "required": [
+    "id",
+    "message_sent"
+  ],
+  "additionalProperties": false
+}

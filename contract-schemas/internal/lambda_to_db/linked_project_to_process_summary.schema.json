@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "LinkedProjectToProcessSummary",
-  "description": "A row of the DynamoDB channel_project_link table as process-summary reads it: the response to linked_project_to_db_channel_project_link. A channel with no link has no row.",
+  "description": "A row of the DynamoDB channel_project_link table as process_summary reads it: the response to linked_project_to_db_channel_project_link. A channel with no link has no row.",
   "type": "object",
   "properties": {
     "channel_id": {

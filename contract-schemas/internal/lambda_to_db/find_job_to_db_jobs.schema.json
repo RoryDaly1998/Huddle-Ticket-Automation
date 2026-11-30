@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FindJobToDbJobs",
+  "description": "The key of the Query on the DynamoDB jobs table's response_id-index that process_tickets and process_failed_events make to find the job waiting on a background response. The response is found_job_to_lambdas.",
+  "type": "object",
+  "properties": {
+    "response_id": {
+      "description": "OpenAI background response ID: the index's partition key.",
+      "type": "string",
+      "pattern": "^\\S+$"
+    }
+  },
+  "required": [
+    "response_id"
+  ],
+  "additionalProperties": false
+}

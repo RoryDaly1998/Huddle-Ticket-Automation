@@ -20,8 +20,7 @@ venv.bak/
 .DS_Store
 
 # Claude
-settings.json
-.claude/hooks/
+settings.local.json
 
 # Windows
 Thumbs.db
@@ -92,3 +91,6 @@ target/
 
 # Codegraph
 .codegraph/
+
+# FastAPI
+.fastapicloud/

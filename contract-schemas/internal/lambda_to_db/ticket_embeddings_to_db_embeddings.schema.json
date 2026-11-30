@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "TicketEmbeddingsToDbEmbeddings",
-  "description": "A row of the DynamoDB ticket_embeddings table, as process-issues writes it: a disposable cache of one project item's embedding vector (architecture §6). Partition key project_id, sort key item_id. Holds hashes and vectors derived from ticket text, never the text itself.",
+  "description": "A row of the DynamoDB embeddings table, as process_tickets writes it: a disposable cache of one project item's embedding vector (architecture §6). Partition key project_id, sort key item_id. Holds hashes and vectors derived from ticket text, never the text itself.",
   "type": "object",
   "properties": {
     "project_id": {

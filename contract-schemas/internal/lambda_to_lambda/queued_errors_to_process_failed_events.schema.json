@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QueuedErrorsToProcessFailedEvents",
+  "description": "The SQS event the AWS Lambda service invokes process_failed_events with: the messages delivered from failed_events_queue. Each body is the JSON text of a runtime_error_to_process_failed_events or a service_error_to_process_failed_events message. Only the fields process_failed_events reads are described; every other field is allowed and ignored.",
+  "type": "object",
+  "properties": {
+    "Records": {
+      "description": "The delivered messages.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/queued_message"
+      }
+    }
+  },
+  "required": [
+    "Records"
+  ],
+  "$defs": {
+    "queued_message": {
+      "description": "One queue message.",
+      "type": "object",
+      "properties": {
+        "body": {
+          "description": "The message's JSON text. It may hold summary text, so it is never stored or logged.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "body"
+      ]
+    }
+  }
+}

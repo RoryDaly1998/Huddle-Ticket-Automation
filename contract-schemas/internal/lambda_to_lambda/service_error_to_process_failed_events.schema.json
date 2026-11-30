@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ServiceErrorToProcessFailedEvents",
-  "description": "The on-failure destination record the AWS Lambda service sends to the failed-events SQS queue, read by job-failed, when an asynchronous invocation of process-summary, process-issues or setup-project fails for good: its retries run out, it times out or crashes, or the event passes its maximum age. Only the fields job-failed reads are described; every other field is allowed and ignored. The record's shape and its condition values are not yet confirmed against a deployed function.",
+  "description": "The on-failure destination record the AWS Lambda service sends to the SQS queue failed_events_queue, read by process_failed_events, when an asynchronous invocation of process_summary, process_tickets or setup_project fails for good: its retries run out, it times out or crashes, or the event passes its maximum age. Only the fields process_failed_events reads are described; every other field is allowed and ignored. The record's shape and its condition values are not yet confirmed against a deployed function.",
   "type": "object",
   "properties": {
     "requestContext": {
       "type": "object",
       "properties": {
         "requestId": {
-          "description": "The asynchronous invocation's request ID; it identifies a setup-project failure, which has no job.",
+          "description": "The asynchronous invocation's request ID; it identifies a setup_project failure, which has no job.",
           "type": "string",
           "pattern": "^\\S+$"
         },

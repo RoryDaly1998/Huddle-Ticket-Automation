@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "AddJobToDbJobs",
-  "description": "The item process-summary writes to the DynamoDB jobs table to claim a job (a conditional PutItem): a new received job holding its claim lease. Absent values are left out, never written as null. Transcript or summary text is never stored.",
+  "description": "The item process_summary writes to the DynamoDB jobs table to claim a job (a conditional PutItem): a new received job holding its claim lease. Absent values are left out, never written as null. Transcript or summary text is never stored.",
   "type": "object",
   "properties": {
     "job_id": {
@@ -39,7 +39,7 @@
       "minimum": 0
     },
     "claimed_at": {
-      "description": "Unix seconds when the process-summary claim lease started.",
+      "description": "Unix seconds when the process_summary claim lease started.",
       "type": "integer",
       "minimum": 0
     }

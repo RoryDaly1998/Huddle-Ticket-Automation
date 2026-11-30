@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "SummaryToTicketGenerator",
-  "description": "Body of the OpenAI Responses API request (POST /v1/responses) that process-summary sends to start ticket extraction, exactly as sent: the versioned prompt as instructions, the meeting summary as input, a stored background response, and the ticket format as a strict structured-output format. The response is receipt_id_to_process_summary.",
+  "description": "Body of the OpenAI Responses API request (POST /v1/responses) that process_summary sends to start ticket extraction, exactly as sent: the versioned prompt as instructions, the meeting summary as input, a stored background response, and the ticket format as a strict structured-output format. The response is receipt_id_to_process_summary.",
   "type": "object",
   "properties": {
     "model": {
