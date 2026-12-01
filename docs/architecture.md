@@ -101,13 +101,13 @@ flowchart LR
 
 ### Diagrams
 
-The service architecture: every service, internal and external, and which way data flows between them. Two arrowheads mean a request whose response is used; one means data flows one way only. Source: [service_architecture.drawio](service_architecture.drawio).
+The service architecture: every service, internal and external, and which way data flows between them. Two arrowheads mean a request whose response is used; one means data flows one way only. Source: [diagrams/service_architecture.drawio](diagrams/service_architecture.drawio).
 
-![Service architecture](service_architecture.svg)
+![Service architecture](diagrams/service_architecture.svg)
 
-The service contracts: every schema as a labelled arrow, solid for a request or message and dashed for a response. Source: [service_contract_architecture.drawio](service_contract_architecture.drawio).
+The service contracts: every schema as a labelled arrow, solid for a request or message and dashed for a response. Source: [diagrams/service_contract_architecture.drawio](diagrams/service_contract_architecture.drawio).
 
-![Service contract architecture](service_contract_architecture.svg)
+![Service contract architecture](diagrams/service_contract_architecture.svg)
 
 The SVGs are exports of the `.drawio` sources; re-export a diagram's SVG whenever its source changes, with the draw.io desktop CLI from `docs/`: `draw.io -x -f svg --theme light -b 20 --embed-svg-fonts false -o <name>.svg <name>.drawio`. The light theme and each diagram's white page background keep the SVG readable in dark mode.
 

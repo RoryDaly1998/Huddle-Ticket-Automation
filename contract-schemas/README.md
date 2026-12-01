@@ -11,4 +11,4 @@ The design these follow is in [architecture.md](../docs/architecture.md) §8: na
 
 ## Diagram
 
-[`service_contract_architecture.drawio`](../docs/service_contract_architecture.drawio) (exported as [`service_contract_architecture.svg`](../docs/service_contract_architecture.svg)) draws every contract as a labelled arrow: solid for a request or message, dashed for a response. Its key says how a schema carried inside another call is shown and which are not drawn because no Lambda makes the call. Open it with the Draw.io Integration extension for VS Code, or with File > Open at [app.diagrams.net](https://app.diagrams.net/).
+[`service_contract_architecture.drawio`](../docs/diagrams/service_contract_architecture.drawio) (exported as [`service_contract_architecture.svg`](../docs/diagrams/service_contract_architecture.svg)) draws every contract as a labelled arrow: solid for a request or message, dashed for a response. Its key says how a schema carried inside another call is shown and which are not drawn because no Lambda makes the call. Open it with the Draw.io Integration extension for VS Code, or with File > Open at [app.diagrams.net](https://app.diagrams.net/).
