@@ -56,7 +56,7 @@ Every step keeps `uv run ruff check . && uv run ruff format --check . && uv run 
 
 ### 1.5 Last
 
-- Update `docs/schema_architecture.drawio` if anything above changed a contract.
+- Update `docs/service_contract_architecture.drawio` (and re-export its SVG) if anything above changed a contract.
 
 ## 2. Open items
 
