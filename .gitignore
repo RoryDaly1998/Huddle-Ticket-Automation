@@ -12,7 +12,6 @@ venv.bak/
 .env.*.local
 
 # IDEs
-.vscode/
 .idea/
 *.swp
 *.swo

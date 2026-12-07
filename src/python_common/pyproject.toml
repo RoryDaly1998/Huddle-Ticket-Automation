@@ -1,0 +1,11 @@
+[project]
+name = "python-common"
+version = "0.1.0"
+requires-python = ">=3.14"
+
+[project.optional-dependencies]
+http = []
+openai = []
+
+[tool.uv]
+package = false
