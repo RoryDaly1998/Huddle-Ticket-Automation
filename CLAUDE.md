@@ -17,7 +17,7 @@ The code implements the target design's seven Lambdas: `slack_webhook` and `tick
 
 ## Commands
 
-Run manually (no CI yet): `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest`. Regenerate the contract models after changing a schema with `uv run python scripts/generate_models.py`. Build the Lambda zips with `uv run python scripts/build.py`. The user commits; never commit.
+Run manually (no CI yet): `uv run ruff check . && uv run ruff format --check . && uv run ty check && uv run pytest`. Regenerate the contract models after changing a schema with `uv run python scripts/generate_models.py`. Build the Lambda zips with `uv run python scripts/build.py`. The user commits; never commit.
 
 ## CodeGraph
 

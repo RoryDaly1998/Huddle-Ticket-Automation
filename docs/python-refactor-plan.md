@@ -6,7 +6,7 @@ This plan migrates the code under `src/` from the previous design (v0.5: eight L
 - the **open items** (section 2), and
 - the **infra contract** that the Terraform phase must meet (section 3).
 
-Every step keeps `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest` green.
+Every step keeps `uv run ruff check . && uv run ruff format --check . && uv run ty check && uv run pytest` green.
 
 ## 1. Work list
 

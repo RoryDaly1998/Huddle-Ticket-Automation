@@ -32,4 +32,4 @@ Python source is written to these standards and reviewed against them. Test code
 
 ## Tooling
 
-- Code passes the project's ruff lint, ruff format and mypy configuration.
+- Code passes the project's ruff lint, ruff format and ty configuration.

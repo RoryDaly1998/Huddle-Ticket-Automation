@@ -32,7 +32,7 @@ Use the commands configured in `pyproject.toml` or the plan. Without other confi
 ```
 uv run ruff check .
 uv run ruff format --check .
-uv run mypy
+uv run ty check
 uv run pytest
 ```
 
