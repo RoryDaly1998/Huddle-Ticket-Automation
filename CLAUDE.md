@@ -12,8 +12,10 @@ The code implements the target design's seven Lambdas: `slack_webhook` and `tick
 
 ## Where to look
 
-- [architecture.md](docs/architecture.md): the target design and the source of truth. Contracts and naming are §8, failures §5.5, the decision log §15.
+- [architecture.md](docs/architecture.md): the target design and the source of truth. Contracts and naming are §8, failures §5.5.
+- [decisions.md](docs/decisions.md): the decision log, with alternatives and rationale. Decisions are cited by number, so numbers never change.
 - [python-refactor-plan.md](docs/python-refactor-plan.md): the migration work list, open items, and the infra contract Terraform must meet.
+- [call_sequences.md](docs/call_sequences.md): every exchange, in order, with its contract, for each flow's correct run. It is derived from the architecture and `contract-schemas/`; if they disagree, the architecture wins and this file is fixed to match.
 
 ## Commands
 
