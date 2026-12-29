@@ -52,6 +52,20 @@ testpaths = ["tests"]
 # can resolve to the virtualenv's `Scripts` directory).
 pythonpath = ["src", "."]
 addopts = ["--strict-markers", "--import-mode=importlib"]
+markers = [
+    "unit: covers one unit with every collaborator mocked (select with -m unit)",
+    "integration: runs the real code together, with no collaborators mocked (deselect with -m \"not integration\")",
+    "doc_example: covers an example or explicit rule given in the documentation (select with -m doc_example)",
+]
+
+[tool.coverage.run]
+source = ["src", "scripts", "tests"]
+branch = true
+# VS Code's Testing tab passes `--cov=.`, which overrides `source` and would include .venv.
+omit = [".venv/*"]
+
+[tool.coverage.report]
+include_namespace_packages = true
 
 [tool.ruff]
 line-length = 100
